@@ -1,24 +1,70 @@
 # myportofolio_mobile
 
-A new Flutter project.
+[![CI](https://github.com/Asepgunawan112/myportofolio_mobile/actions/workflows/main.yaml/badge.svg)](https://github.com/Asepgunawan112/myportofolio_mobile/actions/workflows/main.yaml)
 
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Aplikasi _mobile_ berbasis Flutter yang terintegrasi dengan layanan web Django untuk pengelolaan dan tampilan data portofolio (_Certificate_ dan _Experience_) secara _end-to-end_.
 
 ---
 
-### Tugas 7
+## Tautan Integrasi Backend
+
+- **Repositori Backend Django:** https://github.com/Asepgunawan112/myportofolio
+- **URL API Deployed (PWS):** https://ayyasi-myportofolio.pws.cs.ui.ac.id
+
+---
+
+## Instruksi Setup & Menjalankan Aplikasi
+
+### 1. Instalasi Dependensi & Code Generation
+
+Jalankan perintah berikut pada direktori utama proyek Flutter untuk mengunduh dependensi dan menghasilkan file serialisasi JSON (`*.g.dart`):
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+```
+
+### 2. Menjalankan Aplikasi
+
+#### Metode 1: Django Lokal + Chrome / Flutter Web
+
+Gunakan metode ini untuk pengujian pengembangan secara lokal menggunakan browser Chrome:
+
+```bash
+# Terminal 1 (di direktori repositori Django)
+python manage.py runserver
+
+# Terminal 2 (di direktori repositori Flutter)
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
+```
+
+#### Metode 2: Django Deployed (PWS / PaaS) + Flutter / Build APK
+
+Gunakan metode ini untuk menguji aplikasi terhadap server Django yang sudah di-_deploy_ maupun saat membangun berkas APK rilis:
+
+```bash
+# Menjalankan Flutter secara lokal mengarah ke backend yang sudah di-deploy
+flutter run --dart-define=API_BASE_URL=[https://ayyasi-myportofolio.pws.cs.ui.ac.id](https://ayyasi-myportofolio.pws.cs.ui.ac.id)
+
+# Membangun APK release yang terhubung ke backend yang sudah di-deploy
+flutter build apk --release --dart-define=API_BASE_URL=[https://ayyasi-myportofolio.pws.cs.ui.ac.id](https://ayyasi-myportofolio.pws.cs.ui.ac.id)
+```
+
+---
+
+## AI Disclosure
+
+Dalam pengerjaan tugas ini, _generative AI_ (Gemini) dimanfaatkan sebagai asisten pengembangan untuk membantu:
+
+- Melakukan _troubleshooting_ konfigurasi Android NDK/Gradle pada lingkungan lokal serta _pipeline_ CI/CD GitHub Actions (`.github/workflows/main.yaml`).
+- Menyesuaikan aturan _linter_ (`analysis_options.yaml`) dan pemformatan kode Dart agar lolos pemeriksaan `very_good_workflows`.
+- Menyusun kerangka dokumentasi teknis pada `README.md`.
+
+Seluruh implementasi logika aplikasi, integrasi _endpoint_ autentikasi maupun CRUD dengan _backend_ Django, serta pengujian fungsional _end-to-end_ dikerjakan dan diverifikasi secara mandiri.
+
+---
+
+### Tugas 9
 
 1. Widget-tree adalah suatu struktur hierarki yang membentuk elemen-elemen ui di tampilan apps. Parents dalam widget adalah elemen yang membungkus dan child adalah elemen yang dibungkus (seperti div di html). Cara kerjanya adalah elemen yang ada di parent akan diwariskan ke elemen child. Contoh penerapannya ada pada pembentukkan grid dimana row dan collumn diatur oleh parent lalu isi elemen yang mana adalah content dari grid tersebut adalah childnya.
 
