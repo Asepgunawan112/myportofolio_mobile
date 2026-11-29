@@ -11,22 +11,14 @@ class MyHomePage extends StatelessWidget {
 
   final List<ItemHomepage> items = [
     ItemHomepage("Experience", Icons.folder, const Color(0xFF07aef5)),
-    ItemHomepage(
-      "Add Experience",
-      Icons.add_circle,
-      const Color(0xFFFB8C00),
-    ),
+    ItemHomepage("Add Experience", Icons.add_circle, const Color(0xFFFB8C00)),
     ItemHomepage("Logout", Icons.logout, Color(0xFFE53935)),
     ItemHomepage(
       "Certificate",
       Icons.workspace_premium,
       const Color(0xFF07aef5),
     ),
-    ItemHomepage(
-      "Add Certificate",
-      Icons.add_circle,
-      const Color(0xFFFB8C00),
-    ),
+    ItemHomepage("Add Certificate", Icons.add_circle, const Color(0xFFFB8C00)),
   ];
 
   @override
