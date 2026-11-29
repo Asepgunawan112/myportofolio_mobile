@@ -20,15 +20,33 @@ class ItemCard extends StatelessWidget {
       child: InkWell(
         // Aksi ketika kartu ditekan oleh pengguna.
         onTap: () async {
-          if (item.name == "Tambah Pengalaman") {
-            if (!await ensureLoggedIn(context)) return;
-            if (!context.mounted) return;
-            Navigator.push(
+          if (item.name == "Add Experience") {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text("Kamu telah menekan tombol ${item.name}!"),
+                ),
+              );
+            if (!await ensureLoggedIn(context) || !context.mounted) return;
+            final created = await Navigator.push<bool>(
               context,
               MaterialPageRoute(
                 builder: (context) => const ExperienceFormPage(),
               ),
             );
+            if (!context.mounted || created != true) return;
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const ExperienceListScreen(),
+              ),
+            );
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                const SnackBar(content: Text('Experience saved.')),
+              );
             return;
           }
 
@@ -48,7 +66,7 @@ class ItemCard extends StatelessWidget {
                 content: Text("Kamu telah menekan tombol ${item.name}!"),
               ),
             );
-          if (item.name == "Lihat Pengalaman") {
+          if (item.name == "Experience") {
             Navigator.push(
               context,
               MaterialPageRoute(

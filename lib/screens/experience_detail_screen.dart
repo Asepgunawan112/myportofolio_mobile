@@ -28,6 +28,8 @@ class ExperienceDetailScreen extends StatelessWidget {
               height: 120,
               child: Center(child: Icon(Icons.work_outline, size: 48)),
             ),
+          if (experience.id != null)
+            _DetailItem(label: 'ID', value: experience.id!),
           _DetailItem(label: 'Description', value: experience.description),
           _DetailItem(label: 'Category', value: experience.category),
           _DetailItem(

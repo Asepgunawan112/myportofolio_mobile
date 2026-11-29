@@ -16,15 +16,34 @@ class CertificateItemCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: () async {
-          if (item.name == 'Tambah Certificate') {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text("Kamu telah menekan tombol ${item.name}!"),
+              ),
+            );
+          if (item.name == 'Add Certificate') {
             if (!await ensureLoggedIn(context) || !context.mounted) return;
-            Navigator.push(
+            final created = await Navigator.push<bool>(
               context,
               MaterialPageRoute(
                 builder: (context) => const CertificateFormPage(),
               ),
             );
-          } else if (item.name == 'Lihat Certificate') {
+            if (!context.mounted || created != true) return;
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const CertificateListScreen(),
+              ),
+            );
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                const SnackBar(content: Text('Certificate saved.')),
+              );
+          } else if (item.name == 'Certificate') {
             Navigator.push(
               context,
               MaterialPageRoute(

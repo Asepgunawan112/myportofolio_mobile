@@ -13,6 +13,4 @@ Future<bool> ensureLoggedIn(BuildContext context) async {
     MaterialPageRoute(builder: (context) => const LoginScreen()),
   );
   return loggedIn ?? false;
-  // TODO: If context.read<AuthState>().isLoggedIn is true, return true immediately.
-  // Otherwise push LoginScreen with Navigator.push<bool>(...) and return loggedIn ?? false.
 }

@@ -10,20 +10,20 @@ class MyHomePage extends StatelessWidget {
   final String kelas = "PBP F";
 
   final List<ItemHomepage> items = [
-    ItemHomepage("Lihat Pengalaman", Icons.folder, const Color(0xFF07aef5)),
+    ItemHomepage("Experience", Icons.folder, const Color(0xFF07aef5)),
     ItemHomepage(
-      "Tambah Pengalaman",
+      "Add Experience",
       Icons.add_circle,
       const Color(0xFFFB8C00),
     ),
     ItemHomepage("Logout", Icons.logout, Color(0xFFE53935)),
     ItemHomepage(
-      "Lihat Certificate",
+      "Certificate",
       Icons.workspace_premium,
       const Color(0xFF07aef5),
     ),
     ItemHomepage(
-      "Tambah Certificate",
+      "Add Certificate",
       Icons.add_circle,
       const Color(0xFFFB8C00),
     ),
@@ -86,8 +86,8 @@ class MyHomePage extends StatelessWidget {
                     // shrinkWrap agar ukuran kisi menyesuaikan tinggi konten anak.
                     shrinkWrap: true,
                     children: items.map((ItemHomepage item) {
-                      if (item.name == "Lihat Certificate" ||
-                          item.name == "Tambah Certificate") {
+                      if (item.name == "Certificate" ||
+                          item.name == "Add Certificate") {
                         return CertificateItemCard(item);
                       }
                       return ItemCard(item);

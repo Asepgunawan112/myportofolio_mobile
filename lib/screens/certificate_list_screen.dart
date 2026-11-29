@@ -25,7 +25,9 @@ class _CertificateListScreenState extends State<CertificateListScreen> {
 
   Future<void> _reload() async {
     final future = context.read<ApiClient>().getCertificates();
-    setState(() => _certificatesFuture = future);
+    setState(() {
+      _certificatesFuture = future;
+    });
     await future;
   }
 
@@ -36,7 +38,17 @@ class _CertificateListScreenState extends State<CertificateListScreen> {
       MaterialPageRoute(builder: (context) => const CertificateFormPage()),
     );
     if (!mounted || created != true) return;
-    await _reload();
+    try {
+      await _reload();
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Certificate saved, but failed to reload: $error'),
+        ),
+      );
+      return;
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

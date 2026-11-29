@@ -19,7 +19,25 @@ class _CertificateFormPageState extends State<CertificateFormPage> {
   String _organization = '';
   String _thumbnail = '';
   DateTime? _date;
+  bool _isAuthorizing = true;
   bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _authorizeForm());
+  }
+
+  Future<void> _authorizeForm() async {
+    if (!mounted) return;
+    final authorized = await ensureLoggedIn(context);
+    if (!mounted) return;
+    if (!authorized) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() => _isAuthorizing = false);
+  }
 
   Future<void> _selectDate() async {
     final selected = await showDatePicker(
@@ -37,30 +55,38 @@ class _CertificateFormPageState extends State<CertificateFormPage> {
       '${date.day.toString().padLeft(2, '0')}';
 
   Future<void> _submit() async {
-    if (_isSubmitting) return;
-    if (!await ensureLoggedIn(context) || !mounted) return;
-    if (!_formKey.currentState!.validate()) return;
-    final token = context.read<AuthState>().token;
-    if (token == null) return;
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
 
     setState(() => _isSubmitting = true);
-    final certificate = Certificate(
-      title: _title.trim(),
-      organization: _organization.trim(),
-      date: _dateString(_date!),
-      thumbnail: _thumbnail.trim().isEmpty ? null : _thumbnail.trim(),
-    );
     try {
+      var token = context.read<AuthState>().token;
+      if (token == null) {
+        if (!await ensureLoggedIn(context) || !mounted) {
+          if (mounted) Navigator.pop(context);
+          return;
+        }
+        token = context.read<AuthState>().token;
+      }
+      if (token == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Please log in to save certificate.')),
+          );
+        }
+        return;
+      }
+
+      final certificate = Certificate(
+        title: _title.trim(),
+        organization: _organization.trim(),
+        date: _dateString(_date!),
+        thumbnail: _thumbnail.trim().isEmpty ? null : _thumbnail.trim(),
+      );
       await context.read<ApiClient>().createCertificate(
         certificate,
         token: token,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Certificate saved successfully.')),
-        );
       Navigator.pop(context, true);
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -72,7 +98,9 @@ class _CertificateFormPageState extends State<CertificateFormPage> {
           ..showSnackBar(
             const SnackBar(content: Text('Session expired. Please log in.')),
           );
-        await ensureLoggedIn(context);
+        final authorized = await ensureLoggedIn(context);
+        if (!mounted) return;
+        if (!authorized) Navigator.pop(context);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -97,72 +125,79 @@ class _CertificateFormPageState extends State<CertificateFormPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Add Certificate')),
-      drawer: const LeftDrawer(),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              maxLength: 255,
-              decoration: const InputDecoration(labelText: 'Title'),
-              onChanged: (value) => _title = value,
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Title is required.'
-                  : null,
-            ),
-            TextFormField(
-              maxLength: 255,
-              decoration: const InputDecoration(labelText: 'Organization'),
-              onChanged: (value) => _organization = value,
-            ),
-            const SizedBox(height: 8),
-            FormField<DateTime>(
-              initialValue: _date,
-              validator: (value) => value == null ? 'Date is required.' : null,
-              builder: (field) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      drawer: _isAuthorizing ? null : const LeftDrawer(),
+      body: _isAuthorizing
+          ? const Center(child: CircularProgressIndicator())
+          : Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
                 children: [
-                  OutlinedButton(
-                    onPressed: () async {
-                      await _selectDate();
-                      field.didChange(_date);
-                    },
-                    child: Text(
-                      _date == null
-                          ? 'Select date (required)'
-                          : _dateString(_date!),
+                  TextFormField(
+                    maxLength: 255,
+                    decoration: const InputDecoration(labelText: 'Title'),
+                    onChanged: (value) => _title = value,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Title is required.'
+                        : null,
+                  ),
+                  TextFormField(
+                    maxLength: 255,
+                    decoration: const InputDecoration(
+                      labelText: 'Organization',
+                    ),
+                    onChanged: (value) => _organization = value,
+                  ),
+                  const SizedBox(height: 8),
+                  FormField<DateTime>(
+                    initialValue: _date,
+                    validator: (value) =>
+                        value == null ? 'Date is required.' : null,
+                    builder: (field) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        OutlinedButton(
+                          onPressed: () async {
+                            await _selectDate();
+                            field.didChange(_date);
+                          },
+                          child: Text(
+                            _date == null
+                                ? 'Select date (required)'
+                                : _dateString(_date!),
+                          ),
+                        ),
+                        if (field.hasError)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 12, top: 4),
+                            child: Text(
+                              field.errorText!,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                  if (field.hasError)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 12, top: 4),
-                      child: Text(
-                        field.errorText!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(
+                      labelText: 'Thumbnail URL',
                     ),
+                    onChanged: (value) => _thumbnail = value,
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: _isSubmitting ? null : _submit,
+                    child: _isSubmitting
+                        ? const CircularProgressIndicator()
+                        : const Text('Save'),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 8),
-            TextFormField(
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(labelText: 'Thumbnail URL'),
-              onChanged: (value) => _thumbnail = value,
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _isSubmitting ? null : _submit,
-              child: _isSubmitting
-                  ? const CircularProgressIndicator()
-                  : const Text('Save'),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

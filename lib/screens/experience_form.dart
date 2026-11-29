@@ -21,6 +21,7 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
   String _thumbnail = '';
   DateTime? _startedAt;
   DateTime? _endedAt;
+  bool _isAuthorizing = true;
   bool _isSubmitting = false;
 
   static const _categories = <String, String>{
@@ -31,6 +32,23 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
     'full-time': 'Full-Time',
     'freelance': 'Freelance',
   };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _authorizeForm());
+  }
+
+  Future<void> _authorizeForm() async {
+    if (!mounted) return;
+    final authorized = await ensureLoggedIn(context);
+    if (!mounted) return;
+    if (!authorized) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() => _isAuthorizing = false);
+  }
 
   Future<void> _selectDate({required bool isStartDate}) async {
     final selected = await showDatePicker(
@@ -50,38 +68,41 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate() || _isSubmitting) return;
-    if (!await ensureLoggedIn(context) || !mounted) return;
-    final token = context.read<AuthState>().token;
-    if (token == null) return;
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
 
     setState(() => _isSubmitting = true);
-    final experience = Experience(
-      title: _title.trim(),
-      description: _description.trim(),
-      category: _category,
-      thumbnail: _thumbnail.trim().isEmpty ? null : _thumbnail.trim(),
-      startedAt: _startedAt?.toIso8601String(),
-      endedAt: _endedAt?.toIso8601String(),
-    );
     try {
+      var token = context.read<AuthState>().token;
+      if (token == null) {
+        if (!await ensureLoggedIn(context) || !mounted) {
+          if (mounted) Navigator.pop(context);
+          return;
+        }
+        token = context.read<AuthState>().token;
+      }
+      if (token == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Please log in to save experience.')),
+          );
+        }
+        return;
+      }
+
+      final experience = Experience(
+        title: _title.trim(),
+        description: _description.trim(),
+        category: _category,
+        thumbnail: _thumbnail.trim().isEmpty ? null : _thumbnail.trim(),
+        startedAt: _startedAt?.toIso8601String(),
+        endedAt: _endedAt?.toIso8601String(),
+      );
       await context.read<ApiClient>().createExperience(
         experience,
         token: token,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Experience saved.')));
-      _formKey.currentState!.reset();
-      setState(() {
-        _title = '';
-        _description = '';
-        _category = 'full-time';
-        _thumbnail = '';
-        _startedAt = null;
-        _endedAt = null;
-      });
+      Navigator.pop(context, true);
     } on ApiException catch (error) {
       if (!mounted) return;
       if (error.statusCode == 401) {
@@ -92,14 +113,24 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
           ..showSnackBar(
             const SnackBar(content: Text('Session expired. Please log in.')),
           );
-        await ensureLoggedIn(context);
+        final authorized = await ensureLoggedIn(context);
+        if (!mounted) return;
+        if (!authorized) Navigator.pop(context);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to save experience: ${error.statusCode}'),
+            content: Text(
+              'Failed to save experience '
+              '(${error.statusCode}): ${error.message}',
+            ),
           ),
         );
       }
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unexpected error saving experience: $error')),
+      );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -116,69 +147,73 @@ class _ExperienceFormPageState extends State<ExperienceFormPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Add Experience')),
-      drawer: const LeftDrawer(),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              maxLength: 255,
-              decoration: const InputDecoration(labelText: 'Title'),
-              onChanged: (value) => _title = value,
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Title is required.'
-                  : null,
-            ),
-            TextFormField(
-              maxLines: 5,
-              decoration: const InputDecoration(labelText: 'Description'),
-              onChanged: (value) => _description = value,
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Description is required.'
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: _category,
-              decoration: const InputDecoration(labelText: 'Category'),
-              items: _categories.entries
-                  .map(
-                    (entry) => DropdownMenuItem(
-                      value: entry.key,
-                      child: Text(entry.value),
+      drawer: _isAuthorizing ? null : const LeftDrawer(),
+      body: _isAuthorizing
+          ? const Center(child: CircularProgressIndicator())
+          : Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  TextFormField(
+                    maxLength: 255,
+                    decoration: const InputDecoration(labelText: 'Title'),
+                    onChanged: (value) => _title = value,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Title is required.'
+                        : null,
+                  ),
+                  TextFormField(
+                    maxLines: 5,
+                    decoration: const InputDecoration(labelText: 'Description'),
+                    onChanged: (value) => _description = value,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Description is required.'
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: _category,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: _categories.entries
+                        .map(
+                          (entry) => DropdownMenuItem(
+                            value: entry.key,
+                            child: Text(entry.value),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) setState(() => _category = value);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(
+                      labelText: 'Thumbnail URL',
                     ),
-                  )
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) setState(() => _category = value);
-              },
+                    onChanged: (value) => _thumbnail = value,
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: () => _selectDate(isStartDate: true),
+                    child: Text('Started: ${_dateLabel(_startedAt)}'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () => _selectDate(isStartDate: false),
+                    child: Text('Ended: ${_dateLabel(_endedAt)}'),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: _isSubmitting ? null : _submit,
+                    child: _isSubmitting
+                        ? const CircularProgressIndicator()
+                        : const Text('Save'),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            TextFormField(
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(labelText: 'Thumbnail URL'),
-              onChanged: (value) => _thumbnail = value,
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: () => _selectDate(isStartDate: true),
-              child: Text('Started: ${_dateLabel(_startedAt)}'),
-            ),
-            OutlinedButton(
-              onPressed: () => _selectDate(isStartDate: false),
-              child: Text('Ended: ${_dateLabel(_endedAt)}'),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _isSubmitting ? null : _submit,
-              child: _isSubmitting
-                  ? const CircularProgressIndicator()
-                  : const Text('Save'),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
