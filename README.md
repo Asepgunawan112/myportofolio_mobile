@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Asepgunawan112/myportofolio_mobile/actions/workflows/main.yaml/badge.svg)](https://github.com/Asepgunawan112/myportofolio_mobile/actions/workflows/main.yaml)
 
-Aplikasi _mobile_ berbasis Flutter yang terintegrasi dengan layanan web Django untuk pengelolaan dan tampilan data portofolio (_Certificate_ dan _Experience_) secara _end-to-end_.
+Aplikasi _mobile_ berbasis Flutter yang terintegrasi dengan layanan web Django untuk pengelolaan dan tampilan data portofolio (_Certificate_ dan _Experience_)
 
 ---
 
@@ -143,5 +143,31 @@ appBar: AppBar(
 
 1. Di tugas 8 ini, saya hanya mengulang kode yang sudah diberikan di tutorial. Saya menggunakan AI untuk memperbaiki sedikit error yang didapat dari kesalahan memasukkan kode (error saat kelebihan posisi {} atau ()).
 2. Saya juga menggunakan AI untuk memberikan refrensi terhadap penggunaan validate() dan Globalkey<FormState>, sisanya saya dapat dari materi tutorial 8 dan 9.
+
+---
+
+### Tugas 09
+
+1. Penggunaan @JsonSerializable berguna sebagai type safety dalam komunikasi API DRF django dengan aplikasi mobile. Jika kita memakai Map<String,dynamic> mentah yang mana itu akan bekerja secara manual ketika kode dicompile, ketidak sesuaian tipe data dan format penulisan (misalkan key data) baru akan diketahui di tahap runtime (karena kesalahan format dari flutter ke DRF akan lolos compile di flutter), sehingga kasus ini menjadi rawan akan runtime error. Peran @JsonSerializable(fieldRename: FieldRename.snake) disini sebagai pemformat perintah atau format objek data ke dalam Json DRF dimana flutter memakai camelCase sementar a DRF django memakai snake_case. @JsonKey(includeToJson: false) juga berperan sebagai safety pada tipe data read only atau isi objek ketika terdapat redundasi format data ketika dikirimkan dari apps flutter ke DRF django. Contoh dari bug yang dapat dicegah di models experience dan certificate dengan penggunaan fitur DRF ini adalah bug pengiriman `id:null` (atau read-only property) @JsonKey(includeToJson: false) yang membuat property id: null tidak dikirim dari apps ke DRF sehingga tidak memunculkan redundansi data id yang seharusnya dihasilkan oleh server django. Selain itu, perbedaan format key dari flutter ke django seperti yang sudah dijelaskan sebelumnya menjadi manfaat dari @JsonSerializable(fieldRename: FieldRename.snake) saat mengirimkan object data dari apps flutter ke server django.
+
+2. Karena future biasanya akan membawa data yang dipakai berulang-ulang tanpa perubahan (one-time-fetch, ex. fetch data). Jika future dimasukan ke dalam build yang mana build bisa dijalankan berkali-kali, ini akan membuat server menerima banyak request dalam waktu yang singkat karena build dijalankan berulang kali. Fungsi initstate() hadir dengan fungsi menyimpan future dalam bentuk state di dalamnya dalam satu waktu sehingga proses future seperti request ke API hanya bisa dijalankan sesuai kebutuhan. Untuk pertanyaan selanjutnya, ApiClient mengembalikan ApiException karena ini adalah pesan yang berguna untuk mendeskripsikan error dari server DRF dan juga error handler di flutter yang mana akan berguna juga bagi pengguna untuk melihat error apa yang dilempar(throw exception). Jika ApiClient mengembalikan null, aplikasi tidak bisa mengetahui apakah data itu error atau memang kosong.
+   Source: https://www.google.com/goto?url=CAESYwHEIkXX-qJ7uc5KQ9pvs96v1PCh1lP7t7kdak1t0QcB3qUiK-HDFwaABBqFBb87uwqW7lAPYiEMRUrBxz6My1tJ894LhnjAWUwkS8MiamKNxiRL8C6crG_gfGsiOcy75cWpsQ&gsessionid=3AyLFeufOXaWTv_vRQvswsYj0zRBjcR_s4MplZRculdSH6Q0x8vGyQ
+
+3. myportofolio_mobile menggunakan TokenAuthentication karena token tersebut memakai HTTP header eksplisit yang dihasilkan manual oleh apps dari DRF melampirkannya secara manual ke dalam HTTP header (Authorization: Token <key>). Apps mobile tidak mengelola validasi csrf dan cookie secara otomatis. Server hanya mencocokkan string token statis milik pengguna di tabel authtoken_token tanpa melacak status sesi browser. Sedangkan pada SessionAuthentication, token menggunakan cookie browser (sessionid) yang dikirim otomatis oleh browser pada setiap request yang disimpan dan diakses melalui session di cookie. Karena SessionAuth merupakan token yang berbasis di browser, karena itulah backend django tetap menggunakannya sebagai token untuk autentikasi, SessionAuth juga tetap diaktifkan untuk melayani pengguna di bagian website protofolio.
+
+4. - build-> memanggil reusable workflow flutter_package.yml@v2 dari very_good_workflows (`VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@v2`). Di balik layar, workflow tersebut menjalankan perintah setup yang ditentukan (code generation) lalu memeriksa format dart (dart format), menjalankan flutter analyze, dan menjalankan test yang dibutuhkan (Berkas \*.g.dart dikecualikan).
+
+- build_apk-> Setelah build sukses, karena memiliki `needs: build`. Job ini memasang Flutter dan dependensi, menjalankan build_runner, membangun APK release dengan API_BASE_URL, lalu mengunggah APK sebagai artefak bernama app-release-apk.
+
+- Berkas \*.g.dart adalah hasil turunan dari model dan anotasi JSON, jadi tidak perlu disimpan sebagai sumber di Git. .gitignore hanya mencegah Git melacak dan memasukkan berkas itu ke repo, tidak menghalangi CI membuat atau menggunakannya. CI dapat menggunakan hasil generator tanpa berkas .g.dart harus di-commit. analysis_options.yaml juga mengecualikannya dari pemeriksaan analyzer, tetapi berkasnya tetap tersedia untuk kompilasi.
+
+---
+
+### AI DISCLOSURE
+
+- Saya meminta refrensi dan penjelasan dari gemini ai untuk bahasan-bahasan yang ada di pertanyaan refleksi. Walaupun begitu semua jawaban yang ada di sini hasil ketik saya sendiri.
+- Untuk beberapa error yang terdapat di CI saya meminta bantuan AI untuk membantu menyelesaikannya (salah satu langkahnya adalah perubahan versi di gradle lalu diubah kembali seperti semula).
+- Refactor dari project ke certificate memakai bantuan ai (field diganti manual) karena langkah-langkahnya yang cukup repetitif.
+- Sisanya untuk pengerjaan, saya hanya melakukan ulang apa yang dicontohkan di tutorial.
 
 ---
