@@ -24,6 +24,8 @@ class AuthState extends ChangeNotifier {
       await _apiClient.logout(token: current);
     } on ApiException catch (e) {
       debugPrint('Logout failed: ${e.statusCode} ${e.message}');
+    } on Exception catch (error) {
+      debugPrint('Logout failed: $error');
     } finally {
       _token = null;
       notifyListeners();

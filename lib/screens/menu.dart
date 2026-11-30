@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 import 'package:myportofolio_mobile/widgets/experience_card.dart';
-import 'package:myportofolio_mobile/widgets/project_card.dart';
+import 'package:myportofolio_mobile/widgets/certificate_card.dart';
 
 class MyHomePage extends StatelessWidget {
   MyHomePage({super.key});
@@ -10,15 +10,15 @@ class MyHomePage extends StatelessWidget {
   final String kelas = "PBP F";
 
   final List<ItemHomepage> items = [
-    ItemHomepage("Lihat Pengalaman", Icons.folder, const Color(0xFF07aef5)),
-    ItemHomepage(
-      "Tambah Pengalaman",
-      Icons.add_circle,
-      const Color(0xFFFB8C00),
-    ),
+    ItemHomepage("Experience", Icons.folder, const Color(0xFF07aef5)),
+    ItemHomepage("Add Experience", Icons.add_circle, const Color(0xFFFB8C00)),
     ItemHomepage("Logout", Icons.logout, Color(0xFFE53935)),
-    ItemHomepage("Lihat Project", Icons.folder, const Color(0xFF07aef5)),
-    ItemHomepage("Tambah Project", Icons.add_circle, const Color(0xFFFB8C00)),
+    ItemHomepage(
+      "Certificate",
+      Icons.workspace_premium,
+      const Color(0xFF07aef5),
+    ),
+    ItemHomepage("Add Certificate", Icons.add_circle, const Color(0xFFFB8C00)),
   ];
 
   @override
@@ -78,9 +78,9 @@ class MyHomePage extends StatelessWidget {
                     // shrinkWrap agar ukuran kisi menyesuaikan tinggi konten anak.
                     shrinkWrap: true,
                     children: items.map((ItemHomepage item) {
-                      if (item.name == "Lihat Project" ||
-                          item.name == "Tambah Project") {
-                        return ProjectItemCard(item);
+                      if (item.name == "Certificate" ||
+                          item.name == "Add Certificate") {
+                        return CertificateItemCard(item);
                       }
                       return ItemCard(item);
                     }).toList(),

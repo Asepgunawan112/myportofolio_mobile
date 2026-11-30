@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/screens/login_screen.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
+import 'package:myportofolio_mobile/screens/certificate_form.dart';
+import 'package:myportofolio_mobile/screens/certificate_list_screen.dart';
 import 'package:myportofolio_mobile/screens/experience_form.dart';
-import 'package:myportofolio_mobile/screens/project_form.dart';
+import 'package:myportofolio_mobile/screens/experience_list_screen.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:provider/provider.dart';
@@ -50,30 +52,40 @@ class LeftDrawer extends StatelessWidget {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.add_circle_outline),
-            title: const Text('Add Project'),
+            leading: const Icon(Icons.workspace_premium_outlined),
+            title: const Text('Certificates'),
             onTap: () {
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const ProjectFormPage(),
+                  builder: (context) => const CertificateListScreen(),
                 ),
               );
             },
           ),
           ListTile(
+            leading: const Icon(Icons.add_circle_outline),
+            title: const Text('Add Certificate'),
+            onTap: () {
+              _openCertificateForm(context);
+            },
+          ),
+          ListTile(
             leading: const Icon(Icons.work_outline),
-            title: const Text('Add Experience'),
-            onTap: () async {
-              if (!await ensureLoggedIn(context)) return;
-              if (!context.mounted) return;
+            title: const Text('Experience'),
+            onTap: () {
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const ExperienceFormPage(),
+                  builder: (context) => const ExperienceListScreen(),
                 ),
               );
             },
+          ), //list tile for experience
+          ListTile(
+            leading: const Icon(Icons.add_circle_outline),
+            title: const Text('Add Experience'),
+            onTap: () => _openExperienceForm(context),
           ),
           if (isLoggedIn)
             ListTile(
@@ -103,5 +115,37 @@ class LeftDrawer extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _openCertificateForm(BuildContext context) async {
+    if (!await ensureLoggedIn(context) || !context.mounted) return;
+    final created = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (context) => const CertificateFormPage()),
+    );
+    if (!context.mounted || created != true) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const CertificateListScreen()),
+    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Certificate saved.')));
+  }
+
+  Future<void> _openExperienceForm(BuildContext context) async {
+    if (!await ensureLoggedIn(context) || !context.mounted) return;
+    final created = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (context) => const ExperienceFormPage()),
+    );
+    if (!context.mounted || created != true) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const ExperienceListScreen()),
+    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Experience saved.')));
   }
 }
