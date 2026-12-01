@@ -64,7 +64,7 @@ Seluruh implementasi logika aplikasi, integrasi _endpoint_ autentikasi maupun CR
 
 ---
 
-### Tugas 9
+### Tugas 07
 
 1. Widget-tree adalah suatu struktur hierarki yang membentuk elemen-elemen ui di tampilan apps. Parents dalam widget adalah elemen yang membungkus dan child adalah elemen yang dibungkus (seperti div di html). Cara kerjanya adalah elemen yang ada di parent akan diwariskan ke elemen child. Contoh penerapannya ada pada pembentukkan grid dimana row dan collumn diatur oleh parent lalu isi elemen yang mana adalah content dari grid tersebut adalah childnya.
 
@@ -108,7 +108,7 @@ AI yang digunakan : Gemini
 
 ---
 
-### Tugas 8
+### Tugas 08
 
 1. -Navigator.push()-> Method push() menambahkan suatu route ke dalam stack route yang dikelola oleh Navigator. Jadi ketika suatu route sedang dibuka pengguna, lalu pengguna mentrigger suatu event yang menyebabkan navigator.push(), maka route pengguna tersebut akan tertimpa oleh route baru berdasarkan route yang dituju navigator. Konsepnya adalah push kedalam stack yang mana posisi pengguna akan selalu berada di top stack.
    -pushReplacement()-> Mirip seperti push() biasa, tetapi pushReplacement() akan menggantikan dan menghapus route yang ada di bawahnya, bukan menimpanya seperti push.
